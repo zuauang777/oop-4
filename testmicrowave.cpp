@@ -1,142 +1,146 @@
 #include "microwave.h"
 #include <iostream>
-#include <fstream>
-#include <streambuf>
 #include <string>
 
 using namespace std;
 
-
-class TeeBuf : public streambuf
-{
-    streambuf *A, *B;
-public:
-    TeeBuf(streambuf* a, streambuf* b) : A(a), B(b) {}
-protected:
-    int overflow(int c) override
-    {
-        if (c == EOF) return !EOF;
-        bool ok1 = A->sputc((char)c) != EOF;
-        bool ok2 = B->sputc((char)c) != EOF;
-        return (ok1 && ok2) ? c : EOF;
-    }
-    int sync() override
-    {
-        return (A->pubsync() == 0 && B->pubsync() == 0) ? 0 : -1;
-    }
-};
-
-static const char* YesNo(bool V) { return V ? "OK" : "REJECTED"; }
-
-
-void DemoOperators(ostream& out)
-{
-    out << "=========== Частина 1. Демонстрація операторів ===========\n\n";
-
-    MicrowaveOven Oven;
-    out << "Піч створена конструктором за замовчуванням:\n";
-    Oven.Print(out);
-
-    out << "\nOven = true;   (вмикання живлення)\n";
-    Oven = true;
-    Oven.Print(out);
-
-    out << "\nOven <<= 320;  -> " << YesNo(Oven <<= 320) << "\n";
-    out << "Oven <<= 500;  -> " << YesNo(Oven <<= 500) << "  (500 Вт немає у ряді 160/320/640/800)\n";
-    out << "Oven ^= 120;   -> " << YesNo(Oven ^= 120) << "\n";
-    out << "Oven ^= 5;     -> " << YesNo(Oven ^= 5) << "  (менше 10 с)\n";
-    out << "Oven ^= 4000;  -> " << YesNo(Oven ^= 4000) << "  (більше 60 хв)\n";
-    Oven.Print(out);
-
-    out << "\nЗапуск розігріву (метод StartHeating):\n";
-    out << "StartHeating() -> " << YesNo(Oven.StartHeating()) << "\n";
-    Oven.Print(out);
-
-    out << "\nСпроба змінити потужність під час роботи випромінювача:\n";
-    out << "Oven <<= 160;  -> " << YesNo(Oven <<= 160) << "\n";
-
-    out << "\nОстанній крок: вимикання живлення оператором Oven = false;\n";
-    Oven = false;
-    Oven.Print(out);
-
-    out << "\nПеревірка вимкненої печі (оператори не діють):\n";
-    out << "Oven <<= 640;  -> " << YesNo(Oven <<= 640) << "\n";
-    out << "Oven ^= 60;    -> " << YesNo(Oven ^= 60) << "\n\n";
+string YesNo(bool Ok){
+     return Ok ? "Done" : "Refused";
 }
 
-
-void RunMenu(MicrowaveOven& Oven, istream& in, ostream& out, bool Interactive)
+void PrintResult(bool Ok)
 {
-    out << "=========== Частина 2. Керування піччю (команди з "
-        << (Interactive ? "клавіатури" : "файлу input.txt") << ") ===========\n";
+    if (Ok) cout << ">> Done\n";
+    else cout << ">> Refused: conditions are not met\n";
+}
 
-    string Cmd;
-    while (true)
-    {
-        if (Interactive)
-        {
-            Oven.Print(out);
-            out << "\n [1] Power on          [0] Power off\n"
-                   " [2] Select mode       [3] Set microwave power\n"
-                   " [4] Set timer         [5] Start heating\n"
-                   " [6] Open door         [7] Close door\n"
-                   " [8] Finish heating    [e] Exit\n> ";
-        }
-        if (!(in >> Cmd)) break;
-        if (!Interactive) out << "\n> " << Cmd;
-
-        if (Cmd == "e") { out << "\n"; break; }
-        else if (Cmd == "1") { Oven = true;  out << "   (Oven = true)\n"; }  
-        else if (Cmd == "0") { Oven = false; out << "   (Oven = false)\n"; } 
-        else if (Cmd == "2")
-        {
-            int M; in >> M;
-            if (!Interactive) out << " " << M;
-            out << "   SelectMode -> " << YesNo(Oven.SelectMode(M)) << "\n";
-        }
-        else if (Cmd == "3")
-        {
-            int W; in >> W;
-            if (!Interactive) out << " " << W;
-            out << "   (Oven <<= " << W << ") -> " << YesNo(Oven <<= W) << "\n"; 
-        }
-        else if (Cmd == "4")
-        {
-            int S; in >> S;
-            if (!Interactive) out << " " << S;
-            out << "   (Oven ^= " << S << ") -> " << YesNo(Oven ^= S) << "\n";   
-        }
-        else if (Cmd == "5") out << "   StartHeating -> " << YesNo(Oven.StartHeating()) << "\n";
-        else if (Cmd == "6") { Oven.OpenDoor();  out << "   Door opened\n"; }
-        else if (Cmd == "7") { Oven.CloseDoor(); out << "   Door closed\n"; }
-        else if (Cmd == "8")
-        {
-            double kWh = Oven.FinishHeating();
-            out << "   FinishHeating -> energy used: " << kWh << " kWh\n";
-        }
-        else out << "   Unknown command\n";
-
-        if (!Interactive) Oven.Print(out);
-    }
+bool ReadInt(int& Value)
+{
+    if (cin >> Value) return true;
+    cin.clear();
+    cin.ignore(10000, '\n');
+    cout << ">> Invalid input\n";
+    return false;
 }
 
 int main()
 {
-    ofstream File("output.txt");
-    TeeBuf Tee(cout.rdbuf(), File.rdbuf());
-    ostream out(&Tee);
+    cout << "=========== Частина 1. Демонстрація операторів ===========\n\n";
 
-    DemoOperators(out);
+    MicrowaveOven TestOven;
+    cout << "Піч створена конструктором за замовчуванням:\n";
+    TestOven.PrintState();
 
-    MicrowaveOven Oven(GRILL, 320, 60);   
-    out << "Об'єкт для частини 2 створено конструктором з трьома параметрами:\n";
-    Oven.Print(out);
-    out << "\n";
+    cout << "\nOven = true;   (вмикання живлення)\n";
+    TestOven = true;
+    TestOven.PrintState();
 
-    ifstream In("input.txt");
-    if (In) RunMenu(Oven, In, out, false);
-    else    RunMenu(Oven, cin, out, true); 
+    cout << "\nOven <<= 320;  -> " << YesNo(TestOven <<= 320) << "\n";
+    cout << "Oven <<= 500;  -> " << YesNo(TestOven <<= 500) << "  (500 Вт немає у ряді 160/320/640/800)\n";
+    cout << "Oven ^= 120;   -> " << YesNo(TestOven ^= 120) << "\n";
+    cout << "Oven ^= 5;     -> " << YesNo(TestOven ^= 5) << "  (менше 10 с)\n";
+    cout << "Oven ^= 4000;  -> " << YesNo(TestOven ^= 4000) << "  (більше 60 хв)\n";
+    TestOven.PrintState();
 
-    out << "Роботу завершено. Результати збережено у файлі output.txt\n";
+    cout << "\nЗапуск розігріву (метод StartHeating):\n";
+    cout << "StartHeating() -> " << YesNo(TestOven.StartHeating()) << "\n";
+    TestOven.PrintState();
+
+    cout << "\nСпроба змінити потужність під час роботи випромінювача:\n";
+    cout << "Oven <<= 160;  -> " << YesNo(TestOven <<= 160) << "\n";
+
+    cout << "\nОстанній крок: вимикання живлення оператором Oven = false;\n";
+    TestOven = false;
+    TestOven.PrintState();
+
+    cout << "\nПеревірка вимкненої печі (оператори не діють):\n";
+    cout << "Oven <<= 640;  -> " << YesNo(TestOven <<= 640) << "\n";
+    cout << "Oven ^= 60;    -> " << YesNo(TestOven ^= 60) << "\n\n";
+
+    MicrowaveOven A;
+    cout << "A за замовчуванням:" << endl;
+    A.PrintState();
+
+    MicrowaveOven B(MODE_GRILL, 320, 120);
+    cout << "B: ініціалізації (GRILL, 320 W, 120 s)"<< endl;
+    B.PrintState();
+
+    MicrowaveOven C(MODE_MICROWAVE, 500, 5);
+    cout << "C: ініціалізація з поганими даними (500 W, 5 s)" << endl;
+    C.PrintState();
+
+    MicrowaveOven D = B;
+    cout << "D: копія B" << endl;
+    D.PrintState();
+
+    D.SetTimer(600);
+    cout << "Після D.SetTimer (600): B.Timer = " << B.GetTimer() << ", D.Timer = " << D.GetTimer() << endl;
+
+    MicrowaveOven Oven;
+
+    char key;
+    do
+    {
+        Oven.PrintState();
+        cout << "\n[1] Power on          [0] Power off\n";
+        cout << "[2] Select mode       [3] Set microwave power\n";
+        cout << "[4] Set timer         [5] Start heating\n";
+        cout << "[6] Open door         [7] Close door\n";
+        cout << "[8] Finish heating    [e] Exit\n";
+        cout << "> ";
+        cin >> key;
+
+        switch (key)
+        {
+            case '1':
+                Oven.TurnOn();
+                break;
+            case '0':
+                Oven.TurnOff();
+                break;
+            case '2':
+            {
+                int m;
+                cout << "Mode (0 - microwave, 1 - grill): ";
+                if (ReadInt(m)) PrintResult(Oven.SelectMode(m));
+                break;
+            }
+            case '3':
+            {
+                int w;
+                cout << "Power (160, 320, 640, 800): ";
+                if (ReadInt(w)) PrintResult(Oven.SetMicroPower(w));
+                break;
+            }
+            case '4':
+            {
+                int s;
+                cout << "Timer in seconds (10 - 3600): ";
+                if (ReadInt(s)) PrintResult(Oven.SetTimer(s));
+                break;
+            }
+            case '5':
+                YesNo(Oven.StartHeating());
+                break;
+            case '6':
+                Oven.OpenDoor();
+                break;
+            case '7':
+                Oven.CloseDoor();
+                break;
+            case '8':
+            {
+                int s;
+                cout << "Seconds worked: ";
+                if (ReadInt(s)) cout << ">> Energy used: " << Oven.FinishHeating() << " kWh\n";
+                break;
+            }
+            case 'e':
+                break;
+            default:
+                cout << ">> Unknown command\n";
+        }
+    } while (key != 'e');
+
     return 0;
 }
