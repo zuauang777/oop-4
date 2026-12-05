@@ -1,5 +1,6 @@
 #include "microwave.h"
 #include <iomanip>
+#include <iostream>
 
 using namespace std;
 
@@ -7,8 +8,6 @@ bool MicrowaveOven::IsValidMicroPower(int P)
 {
     return P == 160 || P == 320 || P == 640 || P == 800;
 }
-
-
 
 MicrowaveOven::MicrowaveOven()
 {
@@ -58,7 +57,7 @@ MicrowaveOven::~MicrowaveOven()
 void MicrowaveOven::Reset()
 {
     Power = false;
-    Mode = MICROWAVE;
+    Mode = MODE_MICROWAVE;
     MicroPower = 800;
     Timer = 0;
     Emitter = Heater = false;
@@ -69,7 +68,7 @@ void MicrowaveOven::Reset()
 void MicrowaveOven::TurnOn()
 {
     Power = true;
-    Mode = MICROWAVE;     
+    Mode = MODE_MICROWAVE;     
     MicroPower = 800;     
     Timer = 0;          
 }
@@ -84,7 +83,7 @@ void MicrowaveOven::TurnOff()
 bool MicrowaveOven::SelectMode(int NewMode)
 {
     if (!Power || IsWorking()) return false;
-    if (NewMode != MICROWAVE && NewMode != GRILL) return false;
+    if (NewMode != MODE_MICROWAVE && NewMode != MODE_GRILL) return false;
     Mode = NewMode;
     return true;
 }
@@ -109,7 +108,7 @@ bool MicrowaveOven::StartHeating()
 {
   
     if (!Power || DoorOpen || Timer == 0 || IsWorking()) return false;
-    if (Mode == MICROWAVE) Emitter = true;
+    if (Mode == MODE_MICROWAVE) Emitter = true;
     else                   Heater = true;
     return true;
 }
@@ -165,12 +164,12 @@ bool MicrowaveOven::operator ^= (int Seconds)
 }
 
 
-void MicrowaveOven::Print(ostream& Out) const
+void MicrowaveOven::PrintState()
 {
-    Out << "---------------- STATE ----------------\n"
+    cout << "---------------- STATE ----------------\n"
         << left
         << setw(12) << "Power"       << ": " << (Power ? "ON" : "OFF") << "\n"
-        << setw(12) << "Mode"        << ": " << (Mode == MICROWAVE ? "MICROWAVE" : "GRILL") << "\n"
+        << setw(12) << "Mode"        << ": " << (Mode == MODE_MICROWAVE ? "MICROWAVE" : "GRILL") << "\n"
         << setw(12) << "MicroPower"  << ": " << MicroPower << " W\n"
         << setw(12) << "Timer"       << ": " << Timer / 60 << " min " << Timer % 60 << " s\n"
         << setw(12) << "Emitter"     << ": " << (Emitter ? "ON" : "OFF") << "\n"
