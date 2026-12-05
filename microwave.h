@@ -1,10 +1,7 @@
 #ifndef MICROWAVE_H
 #define MICROWAVE_H
 
-#include <ostream>
-
-
-enum OvenMode { MICROWAVE = 0, GRILL = 1 };
+enum OvenMode { MODE_MICROWAVE = 0, MODE_GRILL = 1 };
 
 class MicrowaveOven
 {
@@ -61,7 +58,7 @@ public:
     bool GetEmitter()    const { return Emitter; }
     bool GetHeater()     const { return Heater; }
     bool GetDoorOpen()   const { return DoorOpen; }
-    void Print(std::ostream& Out) const;  
+    void PrintState();  
 };
 
 #endif
